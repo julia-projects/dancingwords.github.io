@@ -92,25 +92,12 @@ const Panel = (() => {
       element(`${list}-down`).disabled = last === items.length;
     }
 
-    function showControls({ hasLetters, activeText, isAutomatic }) {
+    function showControls({ hasLetters, isAutomatic }) {
       element("yes").disabled = !hasLetters;
       element("no").disabled = !hasLetters;
       element("no").textContent = translate(isAutomatic ? "noNext" : "noClear");
-      element("automatic").disabled = !activeText;
-      showAutomatic(activeText, isAutomatic);
-    }
-
-    /** The style sheet shows the short text on phones and the full one elsewhere. */
-    function showAutomatic(activeText, isAutomatic) {
-      const [full, short] = automaticTexts(activeText, isAutomatic);
-      element("automatic").replaceChildren(createSpan("full", full), createSpan("short", short));
-      element("automatic").setAttribute("aria-label", full);
-    }
-
-    function automaticTexts(activeText, isAutomatic) {
-      if (isAutomatic) return [translate("stop"), translate("stop")];
-      if (!activeText) return [translate("suggest"), translate("suggest")];
-      return [translate("suggestOf", activeText), translate("suggestShort", activeText)];
+      element("automatic").disabled = !hasLetters;
+      element("automatic").textContent = translate(isAutomatic ? "stop" : "suggest");
     }
 
     /** Shows a text from Language; it stays correct when the language changes. */

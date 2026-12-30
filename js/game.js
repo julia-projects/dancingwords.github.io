@@ -5,7 +5,6 @@ const Game = (() => {
   const FIRST_VISIT_WORDS = ["DANCING", "WORDS"];
 
   function create({ board, stage, glyphs, settings }) {
-    let activeWord = null;
     // The lists are shown page by page: the index of the first visible row.
     const first = { words: 0, saved: 0 };
     let rows = View.readRows();
@@ -23,8 +22,7 @@ const Game = (() => {
     function restore({ words, saved }) {
       (words ?? FIRST_VISIT_WORDS).forEach(board.addWord);
       saved.forEach((text) => board.save(text));
-      activate(board.words[0] ?? null);
-      if (activeWord) board.takeWord(activeWord);
+      if (board.words.length > 0) board.takeWord(board.words[0]);
       refresh();
       showHint();
     }
@@ -63,7 +61,6 @@ const Game = (() => {
     function refreshControls() {
       panel.showControls({
         hasLetters: board.workspace().length > 0,
-        activeText: activeWord?.text,
         isAutomatic: automatic !== null,
       });
     }
@@ -72,11 +69,6 @@ const Game = (() => {
       panel.showStatus(board.workspace().length > 0
         ? "hintDrag"
         : "hintEmpty");
-    }
-
-    function activate(word) {
-      activeWord = word;
-      stage.setActiveWord(word);
     }
 
     /** Returns whether the input was accepted. */
@@ -89,7 +81,6 @@ const Game = (() => {
       }
       const added = texts.map(board.addWord);
       if (!automatic) {
-        activate(added[0]);
         if (board.workspace().length === 0) board.takeWord(added[0]);
         showHint();
       }
@@ -113,7 +104,6 @@ const Game = (() => {
     function removeWord(word) {
       stopAutomatic();
       board.removeWord(word);
-      if (word === activeWord) activate(board.words[0] ?? null);
       refresh();
       showHint();
       store();
@@ -122,7 +112,6 @@ const Game = (() => {
     /** Brings a word's letters to the workspace, or sends them back when all are there. */
     function toggleWord(word) {
       stopAutomatic();
-      activate(word);
       let fitted = true;
       if (word.letters.every(board.isUsed)) board.returnWord(word);
       else fitted = board.takeWord(word);
@@ -139,8 +128,7 @@ const Game = (() => {
     function takeLetter(source) {
       stopAutomatic();
       const letter = board.takeLetter(source);
-      if (letter) activate(source.word);
-      else showWorkspaceFull();
+      if (!letter) showWorkspaceFull();
       refreshControls();
       return letter;
     }
@@ -198,19 +186,18 @@ const Game = (() => {
       refresh();
     }
 
+    /** Starts or stops suggesting arrangements of all letters in the workspace. */
     function toggleAutomatic() {
       if (automatic) {
         stopAutomatic();
         showHint();
         return;
       }
-      const arrangements = Arrangements.create(activeWord.text);
-      if (arrangements.total === 0) {
-        panel.showStatus("noOther", activeWord.text);
+      const arrangements = Arrangements.create(board.text());
+      if (arrangements.total === 0n) {
+        panel.showStatus("noOther", board.text());
         return;
       }
-      board.clearWorkspace();
-      board.takeWord(activeWord);
       automatic = { arrangements, waited: 0 };
       refreshControls();
       suggestNext();

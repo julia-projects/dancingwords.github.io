@@ -11,6 +11,8 @@ const Language = (() => {
     de: "Deutsch",
   };
 
+  const HUGE = 1e9;
+
   // Texts that depend on a value are functions; numbers arrive already formatted.
   const TEXTS = {
     en: {
@@ -46,8 +48,6 @@ const Language = (() => {
       noClear: "No, clear",
       noNext: "No, next",
       suggest: "Suggest anagrams",
-      suggestOf: (word) => `Suggest anagrams of ${word}`,
-      suggestShort: (word) => `Suggest: ${word}`,
       stop: "Stop suggestions",
       nextOne: "Next one",
       afterSeconds: (seconds) => `after ${seconds} seconds`,
@@ -110,8 +110,6 @@ const Language = (() => {
       noClear: "Nie, vymazať",
       noNext: "Nie, ďalej",
       suggest: "Navrhovať anagramy",
-      suggestOf: (word) => `Navrhovať anagramy: ${word}`,
-      suggestShort: (word) => `Návrhy: ${word}`,
       stop: "Zastaviť návrhy",
       nextOne: "Ďalší návrh",
       afterSeconds: (seconds) => `po ${seconds} s`,
@@ -174,8 +172,6 @@ const Language = (() => {
       noClear: "Нет, очистить",
       noNext: "Нет, дальше",
       suggest: "Предлагать анаграммы",
-      suggestOf: (word) => `Предлагать анаграммы: ${word}`,
-      suggestShort: (word) => `Варианты: ${word}`,
       stop: "Остановить",
       nextOne: "Следующая",
       afterSeconds: (seconds) => `через ${seconds} с`,
@@ -238,8 +234,6 @@ const Language = (() => {
       noClear: "Ні, очистити",
       noNext: "Ні, далі",
       suggest: "Пропонувати анаграми",
-      suggestOf: (word) => `Пропонувати анаграми: ${word}`,
-      suggestShort: (word) => `Варіанти: ${word}`,
       stop: "Зупинити",
       nextOne: "Наступна",
       afterSeconds: (seconds) => `через ${seconds} с`,
@@ -302,8 +296,6 @@ const Language = (() => {
       noClear: "Hayır, temizle",
       noNext: "Hayır, sonraki",
       suggest: "Anagram öner",
-      suggestOf: (word) => `Anagram öner: ${word}`,
-      suggestShort: (word) => `Öner: ${word}`,
       stop: "Önerileri durdur",
       nextOne: "Sıradaki",
       afterSeconds: (seconds) => `${seconds} saniye sonra`,
@@ -366,8 +358,6 @@ const Language = (() => {
       noClear: "Nein, leeren",
       noNext: "Nein, weiter",
       suggest: "Anagramme vorschlagen",
-      suggestOf: (word) => `Anagramme vorschlagen: ${word}`,
-      suggestShort: (word) => `Vorschläge: ${word}`,
       stop: "Vorschläge stoppen",
       nextOne: "Nächstes",
       afterSeconds: (seconds) => `nach ${seconds} Sek.`,
@@ -402,7 +392,15 @@ const Language = (() => {
   function translate(language, key, ...values) {
     const text = TEXTS[language][key];
     if (typeof text === "string") return text;
-    return text(...values.map((value) => (typeof value === "number" ? value.toLocaleString(language) : value)));
+    return text(...values.map((value) => (typeof value === "string" ? value : formatNumber(value, language))));
+  }
+
+  /** Takes a number or a BigInt; huge ones are rounded, such as ≈ 6.2 × 10²³. */
+  function formatNumber(value, language) {
+    if (value < HUGE) return value.toLocaleString(language);
+    const [digits, exponent] = Number(value).toExponential(1).split("e+");
+    const raised = [...exponent].map((digit) => "⁰¹²³⁴⁵⁶⁷⁸⁹"[digit]).join("");
+    return `≈ ${Number(digits).toLocaleString(language)} × 10${raised}`;
   }
 
   return { NAMES, TEXTS, translate };

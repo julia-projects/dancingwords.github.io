@@ -16,7 +16,7 @@ const Stage = (() => {
   const COMFORTABLE_SCALE = 0.28;
   const LIST_LETTER_HEIGHT = 0.5;
   const GONE_SCALE = 0.02;
-  const BRIGHTNESS = { workspace: 1, active: 0.8, list: 0.5, used: 0.07 };
+  const BRIGHTNESS = { workspace: 1, list: 0.65, used: 0.07 };
 
   /**
    * `halfWidthOf(character)` gives half the width of a letter; `calm` turns the
@@ -25,7 +25,6 @@ const Stage = (() => {
   function create(board, halfWidthOf, { calm = false } = {}) {
     const drift = calm ? 0.15 : 1;
     let areas = null;
-    let activeWord = null;
     let pages = { rows: 10, words: 0, saved: 0 };
     let drag = null;
     let time = 0;
@@ -66,8 +65,7 @@ const Stage = (() => {
     function assignHomes() {
       assignWorkspaceHomes();
       board.words.forEach((word, i) => {
-        const brightness = word === activeWord ? BRIGHTNESS.active : BRIGHTNESS.list;
-        assignRowHomes(word.letters, areas.words, i - pages.words, { brightness, fromLeft: true });
+        assignRowHomes(word.letters, areas.words, i - pages.words, { brightness: BRIGHTNESS.list, fromLeft: true });
         for (const letter of word.letters) {
           if (board.isUsed(letter)) letter.home.brightness = BRIGHTNESS.used;
         }
@@ -209,7 +207,6 @@ const Stage = (() => {
       dragTo,
       release,
       dragged: () => drag?.letter ?? null,
-      setActiveWord: (word) => { activeWord = word; },
       /** Sets the number of visible rows and the first visible row of each list. */
       setPages: (value) => { pages = value; },
     };

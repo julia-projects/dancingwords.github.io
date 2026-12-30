@@ -20,7 +20,7 @@ function allOf(word) {
 for (const [word, total] of [["CAT", 5], ["LETTER", 179], ["LISTEN", 719], ["DANCING", 2519], ["AB", 1], ["A", 0], ["AAAA", 0]]) {
   test(`${word} has ${total} other arrangements, each shown once`, () => {
     const { arrangements, found } = allOf(word);
-    assert.equal(arrangements.total, total);
+    assert.equal(arrangements.total, BigInt(total));
     assert.equal(found.length, total);
     assert.equal(new Set(found).size, total);
     assert.equal(arrangements.shown(), total);
@@ -30,11 +30,15 @@ for (const [word, total] of [["CAT", 5], ["LETTER", 179], ["LISTEN", 719], ["DAN
   });
 }
 
-test("the longest word works without listing its arrangements", () => {
-  const arrangements = Arrangements.create("ABCDEFGHIJKL");
-  assert.equal(arrangements.total, 479001599);
-  const found = new Set(Array.from({ length: 1000 }, arrangements.next));
-  assert.equal(found.size, 1000);
+test("a full workspace works without listing its arrangements", () => {
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWX";
+  const arrangements = Arrangements.create(letters);
+  assert.equal(arrangements.total, 620448401733239439359999n);
+  const found = Array.from({ length: 1000 }, arrangements.next);
+  assert.equal(new Set(found).size, 1000);
+  assert.ok(found.every((text) => [...text].sort().join("") === letters));
+  // Random order: every letter should come first now and then.
+  assert.equal(new Set(found.map((text) => text[0])).size, 24);
 });
 
 test("input is split into capitalised words", () => {
@@ -68,6 +72,8 @@ test("every language has every text", () => {
   }
   assert.deepEqual(Object.keys(Language.TEXTS), Object.keys(Language.NAMES));
   assert.equal(Language.translate("de", "progress", 3, 5039), "3 von 5.039");
+  assert.equal(Language.translate("en", "progress", 1, 479001599n), "1 of 479,001,599");
+  assert.equal(Language.translate("de", "progress", 1, 620448401733239439359999n), "1 von ≈ 6,2 × 10²³");
 });
 
 test("sharpness drops only while drawing is slow", () => {

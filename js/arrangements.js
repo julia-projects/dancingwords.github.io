@@ -1,26 +1,27 @@
 "use strict";
 
 /**
- * Goes through every different arrangement of a word's letters in random order,
+ * Goes through every different arrangement of some letters in random order,
  * without repeats and without storing the list: each step scrambles the
- * step number and turns the result into an arrangement.
+ * step number and turns the result into an arrangement. The numbers are BigInt,
+ * because 24 letters have more arrangements than ordinary numbers can count.
  */
 const Arrangements = (() => {
   const ROUNDS = 4;
 
-  /** Exact for up to 18 letters. The entered word itself is left out. */
-  function create(word, random = Math.random) {
-    const count = countOf(tally(word));
+  /** The given text itself is left out. */
+  function create(text, random = Math.random) {
+    const count = countOf(tally(text));
     const scramble = createScramble(count, random);
-    const total = count - 1;
-    let step = 0;
+    const total = count - 1n;
+    let step = 0n;
     let shown = 0;
 
     /** Returns the next arrangement, or null after the last one. */
     function next() {
       while (step < count) {
-        const arrangement = arrangementAt(scramble(step++), tally(word));
-        if (arrangement !== word) {
+        const arrangement = arrangementAt(scramble(step++), tally(text));
+        if (arrangement !== text) {
           shown++;
           return arrangement;
         }
@@ -32,18 +33,18 @@ const Arrangements = (() => {
   }
 
   /** Maps each different letter to how often it occurs. */
-  function tally(word) {
+  function tally(text) {
     const counts = new Map();
-    for (const letter of word) counts.set(letter, (counts.get(letter) ?? 0) + 1);
+    for (const letter of text) counts.set(letter, (counts.get(letter) ?? 0) + 1);
     return counts;
   }
 
   /** n! / (a! · b! · …), where a, b, … are the counts of repeated letters. */
   function countOf(counts) {
-    let result = 1;
-    let placed = 0;
+    let result = 1n;
+    let placed = 0n;
     for (const count of counts.values()) {
-      for (let i = 1; i <= count; i++) result = (result * ++placed) / i;
+      for (let i = 1n; i <= count; i++) result = (result * ++placed) / i;
     }
     return result;
   }
@@ -54,7 +55,7 @@ const Arrangements = (() => {
     let text = "";
     while (left > 0) {
       for (const [letter, count] of counts) {
-        const startingHere = (options * count) / left;
+        const startingHere = (options * BigInt(count)) / BigInt(left);
         if (index < startingHere) {
           text += letter;
           counts.set(letter, count - 1);
@@ -70,15 +71,15 @@ const Arrangements = (() => {
 
   /** A random one-to-one mapping of 0 … size−1 onto itself (a Feistel network). */
   function createScramble(size, random) {
-    const halfBits = Math.max(1, Math.ceil(Math.log2(size) / 2));
-    const half = 2 ** halfBits;
-    const keys = Array.from({ length: ROUNDS }, () => Math.floor(random() * 2 ** 32));
+    const halfBits = BigInt(Math.max(1, Math.ceil((size - 1n).toString(2).length / 2)));
+    const lowHalf = (1n << halfBits) - 1n;
+    const keys = Array.from({ length: ROUNDS }, () => BigInt(Math.floor(random() * 2 ** 53)));
 
     const scrambleOnce = (value) => {
-      let high = Math.floor(value / half);
-      let low = value % half;
-      for (const key of keys) [high, low] = [low, (high ^ hash(low, key)) & (half - 1)];
-      return high * half + low;
+      let high = value >> halfBits;
+      let low = value & lowHalf;
+      for (const key of keys) [high, low] = [low, high ^ (hash(low ^ key) & lowHalf)];
+      return (high << halfBits) | low;
     };
 
     return (value) => {
@@ -89,10 +90,11 @@ const Arrangements = (() => {
     };
   }
 
-  function hash(value, key) {
-    let mixed = Math.imul(value ^ key, 0x9e3779b1);
-    mixed = Math.imul(mixed ^ (mixed >>> 15), 0x85ebca6b);
-    return mixed ^ (mixed >>> 13);
+  /** Mixes the bits of a 64-bit number (the last steps of SplitMix64). */
+  function hash(value) {
+    let mixed = BigInt.asUintN(64, (value ^ (value >> 30n)) * 0xbf58476d1ce4e5b9n);
+    mixed = BigInt.asUintN(64, (mixed ^ (mixed >> 27n)) * 0x94d049bb133111ebn);
+    return mixed ^ (mixed >> 31n);
   }
 
   return { create };

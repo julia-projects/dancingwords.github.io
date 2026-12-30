@@ -136,6 +136,7 @@ select option {
 #settings summary,
 #download {
   min-height: 0;
+  white-space: nowrap;
   padding: 0.25rem 0.75rem;
   border: 1px solid var(--line);
   border-radius: 0.5rem;
@@ -290,10 +291,6 @@ section {
   align-items: center;
 }
 
-#automatic .short {
-  display: none;
-}
-
 .answer button {
   min-width: 7.5rem;
 }
@@ -386,22 +383,18 @@ section {
   }
 
   #automatic {
+    padding-inline: 0.375rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  #automatic .full,
   .automatic .caption {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-  }
-
-  #automatic .short {
-    display: inline;
   }
 }
 
