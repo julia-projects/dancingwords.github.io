@@ -2,7 +2,7 @@
 
 A small creative website for making anagrams from floating 3D letters.
 
-Enter up to 10 words, then drag their letters around to form new words, or let the program suggest arrangements of one word in random order. Say yes to the anagrams you like, and they are saved to your list, which you can download as a CSV file.
+Enter up to 10 words, then drag their letters around to form new words, or let the program suggest arrangements of all the letters in the workspace in random order. Say yes to the anagrams you like, and they are saved to your list, which you can download as a CSV file.
 
 ## Features
 
