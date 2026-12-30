@@ -45,6 +45,7 @@
 
   <header>
     <h1>DancingWords</h1>
+    <button id="download" data-label="downloadCsv">↓ CSV</button>
     <details id="settings">
       <summary data-text="settings"></summary>
       <div>
@@ -81,7 +82,7 @@
       </div>
       <div class="automatic">
         <button id="automatic"></button>
-        <label><span data-text="nextOne"></span>
+        <label><span class="caption" data-text="nextOne"></span>
           <select id="pace">
             <option value="2" data-text="afterSeconds" data-value="2"></option>
             <option value="4" data-text="afterSeconds" data-value="4" selected></option>
@@ -101,7 +102,6 @@
         <span id="saved-range"></span>
         <button id="saved-down" data-label="nextPage">↓</button>
       </div>
-      <button id="download" data-text="downloadCsv"></button>
     </section>
   </main>
 </body>

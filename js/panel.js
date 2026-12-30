@@ -56,6 +56,7 @@ const Panel = (() => {
       for (const item of document.querySelectorAll("[data-label]")) {
         item.setAttribute("aria-label", translate(item.dataset.label));
       }
+      element("download").title = translate("downloadCsv");
       element("word-input").placeholder = translate("typeWord");
       showStatus(...status);
     }
@@ -70,7 +71,8 @@ const Panel = (() => {
     function showSaved(saved, first, rows) {
       showRows("saved", saved, first, rows, (anagram) => [
         createButton("remove", "×", translate("remove", anagram.text), () => actions.removeSaved(anagram)),
-        createSpokenText(anagram.text),
+        // The letters are drawn in 3D, so screen readers need them as text.
+        createSpan("spoken", anagram.text),
       ]);
       element("download").disabled = saved.length === 0;
       element("saved-hint").hidden = saved.length > 0;
@@ -95,12 +97,20 @@ const Panel = (() => {
       element("no").disabled = !hasLetters;
       element("no").textContent = translate(isAutomatic ? "noNext" : "noClear");
       element("automatic").disabled = !activeText;
-      element("automatic").textContent = automaticText(activeText, isAutomatic);
+      showAutomatic(activeText, isAutomatic);
     }
 
-    function automaticText(activeText, isAutomatic) {
-      if (isAutomatic) return translate("stop");
-      return activeText ? translate("suggestOf", activeText) : translate("suggest");
+    /** The style sheet shows the short text on phones and the full one elsewhere. */
+    function showAutomatic(activeText, isAutomatic) {
+      const [full, short] = automaticTexts(activeText, isAutomatic);
+      element("automatic").replaceChildren(createSpan("full", full), createSpan("short", short));
+      element("automatic").setAttribute("aria-label", full);
+    }
+
+    function automaticTexts(activeText, isAutomatic) {
+      if (isAutomatic) return [translate("stop"), translate("stop")];
+      if (!activeText) return [translate("suggest"), translate("suggest")];
+      return [translate("suggestOf", activeText), translate("suggestShort", activeText)];
     }
 
     /** Shows a text from Language; it stays correct when the language changes. */
@@ -144,10 +154,9 @@ const Panel = (() => {
     return button;
   }
 
-  /** The letters are drawn in 3D, so screen readers need them as text. */
-  function createSpokenText(text) {
+  function createSpan(className, text) {
     const span = document.createElement("span");
-    span.className = "spoken";
+    span.className = className;
     span.textContent = text;
     return span;
   }

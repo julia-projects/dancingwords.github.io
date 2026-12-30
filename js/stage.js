@@ -12,8 +12,8 @@ const Stage = (() => {
   const MAX_WORKSPACE_HEIGHT = 0.6;
   const LINE_HEIGHT = 1.6;
   const MAX_LINES = 3;
-  // Another line must enlarge the letters at least this much, because one line reads best.
-  const WORTHWHILE_GAIN = 1.4;
+  // One line reads best, so letters are split into more lines only when they would be smaller than this.
+  const COMFORTABLE_SCALE = 0.28;
   const LIST_LETTER_HEIGHT = 0.5;
   const GONE_SCALE = 0.02;
   const BRIGHTNESS = { workspace: 1, active: 0.8, list: 0.5, used: 0.07 };
@@ -90,18 +90,18 @@ const Stage = (() => {
       });
     }
 
-    /** Returns the scale of the letters and their centres, on as many lines as make them large enough. */
+    /** Returns the scale of the letters and their centres, on as few lines as keep them large enough. */
     function layOutWorkspace(row) {
       const { left, right, top, bottom } = areas.workspace;
       let best = { scale: 0 };
-      for (let count = 1; count <= MAX_LINES; count++) {
+      for (let count = 1; count <= MAX_LINES && best.scale < COMFORTABLE_SCALE; count++) {
         const lines = splitIntoLines(row, count);
         const scale = Math.min(
           MAX_WORKSPACE_SCALE,
           (MAX_WORKSPACE_HEIGHT * (top - bottom)) / (1 + (count - 1) * LINE_HEIGHT),
           (right - left) / Math.max(1, ...lines.map(rowWidth)),
         );
-        if (scale > best.scale * WORTHWHILE_GAIN) best = { scale, lines };
+        if (scale > best.scale) best = { scale, lines };
       }
       const { scale, lines } = best;
       const places = lines.flatMap((line, i) => {

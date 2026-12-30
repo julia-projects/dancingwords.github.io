@@ -30,7 +30,7 @@ node --test "tests/*.test.js"
 
 ## License
 
-Copyright (C) 2026 Julia
+Copyright (C) 2026 Julia Gasanova
 
 DancingWords is free software under the [GNU General Public License, version 3](LICENSE). You may use, change and share it. If you distribute a changed version or a work based on it, you must release that under the same license and make its source code available. It comes without any warranty.
 
