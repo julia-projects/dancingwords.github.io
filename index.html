@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07080c">
+  <meta name="description" content="Make anagrams from floating 3D letters.">
+  <title>DancingWords</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Classic scripts, not modules: browsers refuse modules when the page is opened straight from a folder. -->
+  <script defer src="js/matrix.js"></script>
+  <script defer src="js/glyph-field.js"></script>
+  <script defer src="js/glyph-mesh.js"></script>
+  <script defer src="js/glyph-library.js"></script>
+  <script defer src="js/lighting.js"></script>
+  <script defer src="js/shaders.js"></script>
+  <script defer src="js/style.js"></script>
+  <script defer src="js/graphics.js"></script>
+  <script defer src="js/flames.js"></script>
+  <script defer src="js/renderer.js"></script>
+  <script defer src="js/quality.js"></script>
+  <script defer src="js/language.js"></script>
+  <script defer src="js/word.js"></script>
+  <script defer src="js/arrangements.js"></script>
+  <script defer src="js/letter.js"></script>
+  <script defer src="js/board.js"></script>
+  <script defer src="js/stage.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/csv-file.js"></script>
+  <script defer src="js/panel.js"></script>
+  <script defer src="js/view.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/pointer.js"></script>
+  <script defer src="js/main.js"></script>
+</head>
+<body>
+  <!--
+    The 3D letters are placed by the positions of #words-rows, #workspace and #saved-rows.
+    Texts come from js/language.js by the names in data-text and data-label.
+  -->
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <p id="failure" role="alert" hidden></p>
+
+  <header>
+    <h1>DancingWords</h1>
+    <details id="settings">
+      <summary data-text="settings"></summary>
+      <div>
+        <label><span data-text="style"></span><select id="style"></select></label>
+        <label><span data-text="lighting"></span><select id="lighting"></select></label>
+        <label><span data-text="font"></span><select id="font"></select></label>
+        <label><span data-text="language"></span><select id="language"></select></label>
+      </div>
+    </details>
+  </header>
+
+  <main>
+    <form id="word-form" autocomplete="off">
+      <input id="word-input" type="text" data-label="addLabel" spellcheck="false" autocapitalize="characters" enterkeyhint="done">
+      <button data-text="add"></button>
+    </form>
+
+    <section id="words" aria-labelledby="words-title">
+      <h2 id="words-title" data-text="yourWords"></h2>
+      <ul id="words-rows" class="rows"></ul>
+      <div id="words-pages" class="pages" hidden>
+        <button id="words-up" data-label="previousPage">↑</button>
+        <span id="words-range"></span>
+        <button id="words-down" data-label="nextPage">↓</button>
+      </div>
+    </section>
+
+    <section id="center" data-label="workspace">
+      <div id="workspace"></div>
+      <p id="status" role="status"></p>
+      <div class="answer">
+        <button id="yes" class="primary" data-text="yes"></button>
+        <button id="no"></button>
+      </div>
+      <div class="automatic">
+        <button id="automatic"></button>
+        <label><span data-text="nextOne"></span>
+          <select id="pace">
+            <option value="2" data-text="afterSeconds" data-value="2"></option>
+            <option value="4" data-text="afterSeconds" data-value="4" selected></option>
+            <option value="10" data-text="afterSeconds" data-value="10"></option>
+            <option value="0" data-text="whenIAnswer"></option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section id="saved" aria-labelledby="saved-title">
+      <h2 id="saved-title" data-text="savedAnagrams"></h2>
+      <p id="saved-hint" data-text="savedHint"></p>
+      <ul id="saved-rows" class="rows"></ul>
+      <div id="saved-pages" class="pages" hidden>
+        <button id="saved-up" data-label="previousPage">↑</button>
+        <span id="saved-range"></span>
+        <button id="saved-down" data-label="nextPage">↓</button>
+      </div>
+      <button id="download" data-text="downloadCsv"></button>
+    </section>
+  </main>
+</body>
+</html>
