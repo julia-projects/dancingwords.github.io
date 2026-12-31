@@ -2,11 +2,13 @@
 
 A small creative website for making anagrams from floating 3D letters.
 
-Enter up to 10 words, then drag their letters around to form new words, or let the program suggest arrangements of all the letters in the workspace in random order. Say yes to the anagrams you like, and they are saved to your list, which you can download as a CSV file.
+Enter up to 10 words, then drag their letters around to form new words. Letters can stand in a row, in a circle or anywhere you drop them, and can be turned to any angle when you allow it in the settings. Or let the program suggest arrangements of all the letters in the workspace in random order. Say yes to the anagrams you like, and they are saved to your list, which you can download as a CSV file.
 
 ## Features
 
 - Volumetric letters that float, cast shadows and follow the pointer or a finger
+- Free placement: drop letters anywhere, or line them up in a row or circle with one click
+- Optional flipping and rotating of letters, also while dragging: with the mouse wheel, the arrow keys or a second finger
 - Four styles: metal, fire, water and soap bubble
 - Five lighting schemes and nine fonts
 - Six languages: English, Slovak, Russian, Ukrainian, Turkish and German

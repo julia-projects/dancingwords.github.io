@@ -18,6 +18,13 @@ const View = (() => {
     ];
   }
 
+  /** Where a point in space is seen on the screen, in pixels. */
+  function screenPoint([x, y, z]) {
+    const { clientWidth, clientHeight } = canvas;
+    const pixels = clientHeight / (2 * TAN_HALF_FOV * (CAMERA_DISTANCE - z));
+    return [clientWidth / 2 + x * pixels, clientHeight / 2 - y * pixels];
+  }
+
   /** A length on the screen, in pixels, as a slope. */
   function slopeOf(pixels) {
     return ((2 * pixels) / canvas.clientHeight) * TAN_HALF_FOV;
@@ -58,5 +65,5 @@ const View = (() => {
     };
   }
 
-  return { slopeAt, slopeOf, readAreas, readRows, createCamera };
+  return { slopeAt, screenPoint, slopeOf, readAreas, readRows, createCamera };
 })();

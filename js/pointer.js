@@ -10,22 +10,18 @@ const Pointer = (() => {
 
   const canvas = document.getElementById("stage");
 
-  function connect(stage, board, game) {
-    // The current press: its pointer, start and the word letter it began on, if any.
+  function connect({ stage, board, game, turnHandle }) {
+    // The current press: its pointer, start and, until it becomes a drag, its letter.
     let press = null;
 
     canvas.addEventListener("pointerdown", (event) => {
       const letter = stage.letterAt(View.slopeAt(event), isTouch(event) ? View.slopeOf(TOUCH_REACH) : 0);
       if (press || event.button !== 0 || !letter) return;
-      press = { pointer: event.pointerId, x: event.clientX, y: event.clientY, slope: View.slopeAt(event), source: null };
+      press = { pointer: event.pointerId, x: event.clientX, y: event.clientY, slope: View.slopeAt(event), letter };
       canvas.setPointerCapture(event.pointerId);
       canvas.style.cursor = "grabbing";
-      if (letter.word) {
-        press.source = letter;
-      } else {
-        game.stopAutomatic();
-        stage.grab(letter, press.slope);
-      }
+      // The letter would otherwise move away under the pointer.
+      if (!letter.word) game.stopAutomatic();
     });
 
     canvas.addEventListener("pointermove", (event) => {
@@ -35,11 +31,14 @@ const Pointer = (() => {
       }
       if (event.pointerId !== press.pointer) return;
       const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
-      if (press.source && moved > CLICK_DISTANCE[isTouch(event) ? "touch" : "mouse"]) {
-        const letter = game.takeLetter(press.source);
+      if (press.letter && moved > CLICK_DISTANCE[isTouch(event) ? "touch" : "mouse"]) {
+        const letter = press.letter.word ? game.takeLetter(press.letter) : press.letter;
         // The letter is held where it was pressed, however far the pointer has moved since.
-        if (letter) stage.grab(letter, press.slope);
-        press.source = null;
+        if (letter) {
+          stage.grab(letter, press.slope);
+          game.startDrag({ isTouch: isTouch(event) });
+        }
+        press.letter = null;
       }
       stage.dragTo(View.slopeAt({
         clientX: event.clientX,
@@ -48,21 +47,25 @@ const Pointer = (() => {
     });
 
     canvas.addEventListener("pointerup", (event) => {
-      if (event.pointerId === press?.pointer && press.source && board.words.includes(press.source.word)) {
-        game.toggleWord(press.source.word);
-      }
+      if (event.pointerId !== press?.pointer || !press.letter) return;
+      const { word } = press.letter;
+      if (!word) turnHandle.choose(press.letter);
+      else if (board.words.includes(word)) game.toggleWord(word);
     });
 
     // Fires after both a normal release and a cancelled touch.
     canvas.addEventListener("lostpointercapture", (event) => {
+      // A second finger may leave while the first goes on dragging.
+      if (event.pointerId !== press?.pointer) return;
       const letter = stage.dragged();
-      stage.release();
       press = null;
       canvas.style.cursor = "default";
       if (letter) game.finishDrag(letter, isInside(event, document.getElementById("words")));
     });
 
     window.addEventListener("wheel", (event) => {
+      // During a drag the wheel turns the letter instead.
+      if (stage.dragged()) return;
       for (const list of ["words", "saved"]) {
         if (isInside(event, document.getElementById(list))) game.scroll(list, Math.sign(event.deltaY));
       }

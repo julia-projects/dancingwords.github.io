@@ -15,18 +15,20 @@
     const board = Board.create();
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const stage = Stage.create(board, glyphs.halfWidth, { calm });
-    const { style, lighting, font, language } = stored;
-    const settings = { style, lighting, font, language };
+    const { style, lighting, font, language, turning } = stored;
+    const settings = { style, lighting, font, language, turning };
     const game = Game.create({ board, stage, glyphs, settings });
 
     game.restore(stored);
     // The pointer may move before the first frame is drawn.
     stage.setView(View.readAreas());
-    Pointer.connect(stage, board, game);
-    runFrames({ stage, glyphs, renderer, settings, game });
+    const turnHandle = TurnHandle.create(stage, board, game);
+    Pointer.connect({ stage, board, game, turnHandle });
+    DragTurn.connect(stage, game);
+    runFrames({ stage, glyphs, renderer, settings, game, turnHandle });
   }
 
-  function runFrames({ stage, glyphs, renderer, settings, game }) {
+  function runFrames({ stage, glyphs, renderer, settings, game, turnHandle }) {
     const quality = Quality.create();
     let previous = performance.now();
     let shares = Style.only(settings.style);
@@ -40,6 +42,7 @@
       game.advance(seconds);
       stage.setView(View.readAreas());
       stage.advance(seconds);
+      turnHandle.update();
       light = Lighting.fade(light, settings.lighting, seconds);
       shares = Style.fade(shares, settings.style, seconds);
       renderer.render(createItems(stage.letters(), glyphs), View.createCamera(), light, shares, now / 1000);

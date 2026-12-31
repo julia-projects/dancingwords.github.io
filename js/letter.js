@@ -27,7 +27,7 @@ const Letter = (() => {
       growth: 0,
       brightness: 0,
       // Where the letter wants to be; the stage updates it.
-      home: { position: [0, 0, 0], scale: 0, brightness: 0 },
+      home: { position: [0, 0, 0], scale: 0, angle: 0, brightness: 0 },
     };
   }
 
@@ -78,13 +78,21 @@ const Letter = (() => {
   }
 
   /** Idle letters turn slowly; moving letters lean into their direction. */
-  function tiltOf({ phase, velocity }, time, drift) {
+  function tiltOf({ phase, velocity, rotation, home }, time, drift) {
     const lean = (speed) => limit(speed * TILT_PER_SPEED, MAX_TILT);
+    // The first two turns happen before the third, so a turned letter needs them in its own directions.
+    const [cos, sin] = [Math.cos(home.angle), Math.sin(home.angle)];
+    const [leanX, leanY] = [-lean(velocity[1]), lean(velocity[0])];
     return [
-      -lean(velocity[1]) + 0.20 * drift * Math.sin(0.47 * time + phase * 1.3),
-      lean(velocity[0]) + 0.34 * drift * Math.sin(0.39 * time + phase * 2.1),
-      -0.4 * lean(velocity[0]) + 0.07 * drift * Math.sin(0.59 * time + phase * 0.7),
+      cos * leanX + sin * leanY + 0.20 * drift * Math.sin(0.47 * time + phase * 1.3),
+      cos * leanY - sin * leanX + 0.34 * drift * Math.sin(0.39 * time + phase * 2.1),
+      nearestTurn(home.angle, rotation[2]) - 0.4 * lean(velocity[0]) + 0.07 * drift * Math.sin(0.59 * time + phase * 0.7),
     ];
+  }
+
+  /** The same direction as `angle`, given so that the way from `current` is the shortest. */
+  function nearestTurn(angle, current) {
+    return angle + Math.round((current - angle) / (2 * Math.PI)) * 2 * Math.PI;
   }
 
   function limit(value, maximum) {

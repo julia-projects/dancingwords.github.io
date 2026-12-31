@@ -13,13 +13,14 @@ const Game = (() => {
     let automatic = null;
 
     const panel = Panel.create({
-      addWords, toggleWord, removeWord, removeSaved, answer, toggleAutomatic, change,
+      addWords, toggleWord, removeWord, removeSaved, answer, toggleAutomatic, arrange, change,
       turnPage: (list, pages) => scroll(list, pages * rows),
       downloadSaved: (header) => CsvFile.download(header, board.saved.map((anagram) => anagram.text)),
       setPace: (seconds) => { pace = seconds; },
     }, settings);
 
     function restore({ words, saved }) {
+      stage.setTurning(settings.turning);
       (words ?? FIRST_VISIT_WORDS).forEach(board.addWord);
       saved.forEach((text) => board.save(text));
       if (board.words.length > 0) board.takeWord(board.words[0]);
@@ -28,13 +29,17 @@ const Game = (() => {
     }
 
     /** Applies a choice from the settings. */
-    function change(setting, id) {
-      settings[setting] = id;
-      if (setting === "style") glyphs.setForm(Style.CHOICES[id].form);
-      if (setting === "font") glyphs.setFont(id);
+    function change(setting, value) {
+      settings[setting] = value;
+      if (setting === "style") glyphs.setForm(Style.CHOICES[value].form);
+      if (setting === "font") glyphs.setFont(value);
       if (setting === "language") {
-        panel.setLanguage(id);
+        panel.setLanguage(value);
         refresh();
+      }
+      if (setting === "turning") {
+        stage.setTurning(value);
+        if (!automatic) showHint();
       }
       store();
     }
@@ -66,9 +71,9 @@ const Game = (() => {
     }
 
     function showHint() {
-      panel.showStatus(board.workspace().length > 0
-        ? "hintDrag"
-        : "hintEmpty");
+      if (board.workspace().length === 0) panel.showStatus("hintEmpty");
+      else if (stage.layout() === "row") panel.showStatus(settings.turning ? "hintTurn" : "hintDrag");
+      else panel.showStatus("readsAs", board.text());
     }
 
     /** Returns whether the input was accepted. */
@@ -133,10 +138,33 @@ const Game = (() => {
       return letter;
     }
 
+    /** Tells how to turn the letter that is being dragged. */
+    function startDrag({ isTouch }) {
+      if (settings.turning) panel.showStatus(isTouch ? "turnWithFinger" : "turnWithMouse");
+    }
+
     function finishDrag(letter, isBackOnList) {
       // The word may have been removed with the keyboard during the drag.
       if (isBackOnList && board.workspace().includes(letter)) board.returnLetter(letter);
+      stage.drop();
       refreshControls();
+      showHint();
+    }
+
+    /** Places the letters in a "row" or "circle"; suggestions go on in the new shape. */
+    function arrange(shape) {
+      stage.arrange(shape);
+      if (!automatic) showHint();
+    }
+
+    function turn(letter, angle) {
+      stopAutomatic();
+      stage.turn(letter, angle);
+    }
+
+    /** Reads the letters again, because turned letters can make a ring. */
+    function finishTurn() {
+      stage.readAgain();
       showHint();
     }
 
@@ -228,7 +256,7 @@ const Game = (() => {
       if (automatic.waited >= pace) suggestNext();
     }
 
-    return { restore, advance, toggleWord, takeLetter, finishDrag, stopAutomatic, scroll, resize };
+    return { restore, advance, toggleWord, takeLetter, startDrag, finishDrag, turn, finishTurn, stopAutomatic, scroll, resize };
   }
 
   return { create };

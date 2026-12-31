@@ -22,6 +22,7 @@ const Storage = (() => {
       lighting: Object.hasOwn(Lighting.PRESETS, data?.lighting) ? data.lighting : "studio",
       font: Object.hasOwn(GlyphLibrary.FONTS, data?.font) ? data.font : "block",
       language: Object.hasOwn(Language.NAMES, data?.language) ? data.language : "en",
+      turning: data?.turning === true,
     };
   }
 

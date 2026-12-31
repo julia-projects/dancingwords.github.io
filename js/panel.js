@@ -7,8 +7,8 @@ const Panel = (() => {
   /**
    * `actions` are called when the user asks for something: addWords(text),
    * toggleWord(word), removeWord(word), removeSaved(anagram), answer(isYes),
-   * toggleAutomatic(), setPace(seconds), turnPage(list, pages),
-   * downloadSaved(header) and change(setting, id).
+   * toggleAutomatic(), arrange(shape), setPace(seconds), turnPage(list, pages),
+   * downloadSaved(header) and change(setting, value).
    */
   function create(actions, settings) {
     let language = settings.language;
@@ -20,6 +20,8 @@ const Panel = (() => {
     element("no").addEventListener("click", () => actions.answer(false));
     element("automatic").addEventListener("click", actions.toggleAutomatic);
     element("download").addEventListener("click", () => actions.downloadSaved(translate("anagram")));
+    element("in-row").addEventListener("click", () => actions.arrange("row"));
+    element("in-circle").addEventListener("click", () => actions.arrange("circle"));
     element("pace").addEventListener("change", ({ target }) => actions.setPace(Number(target.value)));
     actions.setPace(Number(element("pace").value));
     for (const list of ["words", "saved"]) {
@@ -43,6 +45,8 @@ const Panel = (() => {
         select.value = settings[setting];
         select.addEventListener("change", () => actions.change(setting, select.value));
       }
+      element("turning").checked = settings.turning;
+      element("turning").addEventListener("change", ({ target }) => actions.change("turning", target.checked));
     }
 
     /** Translates the fixed texts; the lists and controls follow when they are shown again. */
@@ -54,9 +58,10 @@ const Panel = (() => {
         item.textContent = translate(text, Number(value));
       }
       for (const item of document.querySelectorAll("[data-label]")) {
-        item.setAttribute("aria-label", translate(item.dataset.label));
+        const label = translate(item.dataset.label);
+        item.setAttribute("aria-label", label);
+        if (item.matches("button")) item.title = label;
       }
-      element("download").title = translate("downloadCsv");
       element("word-input").placeholder = translate("typeWord");
       showStatus(...status);
     }
@@ -96,6 +101,8 @@ const Panel = (() => {
       element("yes").disabled = !hasLetters;
       element("no").disabled = !hasLetters;
       element("no").textContent = translate(isAutomatic ? "noNext" : "noClear");
+      element("in-row").disabled = !hasLetters;
+      element("in-circle").disabled = !hasLetters;
       element("automatic").disabled = !hasLetters;
       element("automatic").textContent = translate(isAutomatic ? "stop" : "suggest");
     }

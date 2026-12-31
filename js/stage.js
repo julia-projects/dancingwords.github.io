@@ -5,15 +5,12 @@
  * the pointer. The workspace is near the viewer and the lists are further back.
  */
 const Stage = (() => {
-  const GAP = 0.3;
   const LIST_DEPTH = -4;
   const LIFT = 1;
-  const MAX_WORKSPACE_SCALE = 1.15;
-  const MAX_WORKSPACE_HEIGHT = 0.6;
-  const LINE_HEIGHT = 1.6;
-  const MAX_LINES = 3;
-  // One line reads best, so letters are split into more lines only when they would be smaller than this.
-  const COMFORTABLE_SCALE = 0.28;
+  // A letter dropped further than this from its place in a row or circle, in letter
+  // heights and at least in lengths, stays where it was dropped.
+  const AWAY = 0.75;
+  const MIN_AWAY = 0.3;
   const LIST_LETTER_HEIGHT = 0.5;
   const GONE_SCALE = 0.02;
   const BRIGHTNESS = { workspace: 1, list: 0.65, used: 0.07 };
@@ -25,6 +22,11 @@ const Stage = (() => {
   function create(board, halfWidthOf, { calm = false } = {}) {
     const drift = calm ? 0.15 : 1;
     let areas = null;
+    // "row", "circle" or "free"; `frame` belongs to the free layout.
+    let layout = "row";
+    let frame = null;
+    // Whether letters may be turned; otherwise all stay upright.
+    let canTurn = false;
     let pages = { rows: 10, words: 0, saved: 0 };
     let drag = null;
     let time = 0;
@@ -44,7 +46,7 @@ const Stage = (() => {
 
     function advance(seconds) {
       time += seconds;
-      if (drag) placeDragged();
+      placeDragged();
       assignHomes();
       for (const letter of letters()) {
         const dragTarget = drag?.letter === letter ? dragPosition : null;
@@ -81,59 +83,49 @@ const Stage = (() => {
     }
 
     function assignWorkspaceHomes() {
-      const row = board.workspace();
-      const { scale, places } = layOutWorkspace(row);
-      row.forEach((letter, i) => {
-        letter.home = { position: [...places[i], 0], scale, brightness: BRIGHTNESS.workspace };
+      const letters = board.workspace();
+      if (letters.length === 0) layout = "row";
+      const { scale, places } = layOut(letters);
+      letters.forEach((letter, i) => {
+        const { x, y, z, angle } = places[i];
+        // A raised letter still seems to be at the same place.
+        const nearer = (areas.distance - z) / areas.distance;
+        letter.home = {
+          position: [x * nearer, y * nearer, z],
+          scale,
+          angle: angle + letter.angle,
+          brightness: BRIGHTNESS.workspace,
+        };
       });
     }
 
-    /** Returns the scale of the letters and their centres, on as few lines as keep them large enough. */
-    function layOutWorkspace(row) {
-      const { left, right, top, bottom } = areas.workspace;
-      let best = { scale: 0 };
-      for (let count = 1; count <= MAX_LINES && best.scale < COMFORTABLE_SCALE; count++) {
-        const lines = splitIntoLines(row, count);
-        const scale = Math.min(
-          MAX_WORKSPACE_SCALE,
-          (MAX_WORKSPACE_HEIGHT * (top - bottom)) / (1 + (count - 1) * LINE_HEIGHT),
-          (right - left) / Math.max(1, ...lines.map(rowWidth)),
-        );
-        if (scale > best.scale) best = { scale, lines };
-      }
-      const { scale, lines } = best;
-      const places = lines.flatMap((line, i) => {
-        const y = (top + bottom) / 2 + ((lines.length - 1) / 2 - i) * LINE_HEIGHT * scale;
-        return placeInRow(line).map((x) => [(left + right) / 2 + x * scale, y]);
-      });
-      return { scale, places };
+    function layOut(letters) {
+      return layout === "free"
+        ? FreeLayout.layOut(letters, frame, areas.workspace, itemOf)
+        : Layout[layout](letters.map(itemOf), areas.workspace, { isUpright: !canTurn });
+    }
+
+    function itemOf({ character, angle }) {
+      return { halfWidth: halfWidthOf(character), angle };
+    }
+
+    /** Puts the workspace letters in a "row" or "circle" and takes back the user's own turns. */
+    function arrange(shape) {
+      layout = shape;
+      for (const letter of board.workspace()) Object.assign(letter, { angle: 0, spot: null });
     }
 
     function assignRowHomes(row, area, index, { brightness, fromLeft }) {
+      const items = row.map(({ character }) => ({ halfWidth: halfWidthOf(character), angle: 0 }));
       const rowHeight = (area.top - area.bottom) / pages.rows;
-      const width = rowWidth(row);
+      const width = Layout.widthOf(items);
       const scale = Math.min(LIST_LETTER_HEIGHT * rowHeight, (area.right - area.left) / width);
       const centerX = fromLeft ? area.left + (width * scale) / 2 : area.right - (width * scale) / 2;
       const y = area.top - (index + 0.5) * rowHeight;
-      placeInRow(row).forEach((x, i) => {
-        row[i].home = { position: [centerX + x * scale, y, LIST_DEPTH], scale, brightness };
+      Layout.centersOf(items).forEach((x, i) => {
+        row[i].home = { position: [centerX + x * scale, y, LIST_DEPTH], scale, angle: 0, brightness };
       });
       if (index < 0 || index >= pages.rows) row.forEach(hide);
-    }
-
-    function rowWidth(row) {
-      return row.reduce((sum, { character }) => sum + 2 * halfWidthOf(character) + GAP, 0);
-    }
-
-    /** Centres of the letters when the row is centred on 0, at scale 1. */
-    function placeInRow(row) {
-      let edge = -rowWidth(row) / 2;
-      return row.map(({ character }) => {
-        const halfWidth = halfWidthOf(character);
-        const center = edge + halfWidth + GAP / 2;
-        edge += 2 * halfWidth + GAP;
-        return center;
-      });
     }
 
     /**
@@ -150,10 +142,12 @@ const Stage = (() => {
     }
 
     /** How far the pointer is beside a letter, as a slope; 0 on the letter. */
-    function missOf({ character, position, scale }, slope) {
+    function missOf({ character, position, scale, home }, slope) {
       const [x, y] = pointAt(slope, areas.distance, position[2]);
-      const besideX = Math.abs(x - position[0]) - (halfWidthOf(character) + GAP / 2) * scale;
-      const besideY = Math.abs(y - position[1]) - (0.5 + GAP / 2) * scale;
+      const [cos, sin] = [Math.cos(home.angle), Math.sin(home.angle)];
+      const [fromX, fromY] = [x - position[0], y - position[1]];
+      const besideX = Math.abs(cos * fromX + sin * fromY) - (halfWidthOf(character) + Layout.GAP / 2) * scale;
+      const besideY = Math.abs(cos * fromY - sin * fromX) - (0.5 + Layout.GAP / 2) * scale;
       return Math.max(0, besideX, besideY) / (areas.distance - position[2]);
     }
 
@@ -161,7 +155,7 @@ const Stage = (() => {
     function grab(letter, slope) {
       const [x, y] = pointAt(slope, areas.distance, letter.position[2]);
       const offset = [x - letter.position[0], y - letter.position[1]].map((value) => value / letter.scale);
-      drag = { letter, slope, offset };
+      drag = { letter, slope, offset, index: board.workspace().indexOf(letter), isAway: false };
     }
 
     function dragTo(slope) {
@@ -172,30 +166,77 @@ const Stage = (() => {
       drag = null;
     }
 
+    /** Ends the drag; far from every place in a row or circle, the letter stays where it is. */
+    function drop() {
+      placeDragged();
+      if (!drag) return;
+      assignHomes();
+      if (layout !== "free" && drag.isAway) {
+        frame = FreeLayout.start(board.workspace(), areas.workspace);
+        layout = "free";
+        placeDragged();
+      }
+      release();
+      readAgain();
+    }
+
+    /** Turns a workspace letter to an angle, counter-clockwise from upright. */
+    function turn(letter, angle) {
+      letter.angle += angle - letter.home.angle;
+      letter.home.angle = angle;
+    }
+
+    /** Allows turning letters, or puts all of them upright. */
+    function setTurning(isOn) {
+      canTurn = isOn;
+      if (!isOn) board.workspace().forEach((letter) => { letter.angle = 0; });
+    }
+
+    /** In a free layout, the places of the letters decide the text. */
+    function readAgain() {
+      if (layout === "free") board.reorder(FreeLayout.inReadingOrder(board.workspace(), frame));
+    }
+
     function dragPosition({ position, scale }) {
       // The pointer is followed at the letter's own depth, so the grabbed spot stays under it.
       const [x, y] = pointAt(drag.slope, areas.distance, position[2]);
       return [x - drag.offset[0] * scale, y - drag.offset[1] * scale, LIFT];
     }
 
-    /** Gives the dragged letter the place it hovers over; the others make room. */
+    /** Where the dragged letter is wanted, seen on the workspace behind it. */
+    function dragPoint() {
+      const { letter, offset, slope } = drag;
+      const { distance } = areas;
+      const scale = (letter.scale * distance) / (distance - letter.position[2]);
+      return pointAt(slope, distance, 0).map((value, axis) => value - offset[axis] * scale);
+    }
+
+    /** Gives the dragged letter the place it hovers over; in a row or circle the others make room. */
     function placeDragged() {
+      if (!drag) return;
       const { letter } = drag;
-      const row = board.workspace();
-      if (!row.includes(letter)) {
+      const letters = board.workspace();
+      if (!letters.includes(letter)) {
         release();
         return;
       }
-      const others = row.filter((other) => other !== letter);
-      // The dragged letter is nearer to the viewer; compare where it seems to be on the row.
-      const toRowDepth = areas.distance / (areas.distance - letter.position[2]);
-      const distances = row.map((_, i) => {
-        const candidate = [...others.slice(0, i), letter, ...others.slice(i)];
-        const [x, y] = layOutWorkspace(candidate).places[i];
-        return Math.hypot(x - letter.position[0] * toRowDepth, y - letter.position[1] * toRowDepth);
+      const [dragX, dragY] = dragPoint();
+      if (layout === "free") {
+        FreeLayout.put(letter, [dragX, dragY], frame, areas.workspace);
+        return;
+      }
+      const others = letters.filter((other) => other !== letter);
+      const [x, y] = FreeLayout.keepInside([dragX, dragY], letter.home.scale, areas.workspace);
+      const distances = letters.map((_, i) => {
+        const place = layOut([...others.slice(0, i), letter, ...others.slice(i)]).places[i];
+        // Along a row there is room to be less exact.
+        return Math.hypot((x - place.x) / (layout === "row" ? 2 : 1), y - place.y);
       });
-      const index = distances.indexOf(Math.min(...distances));
-      if (row[index] !== letter) board.moveLetter(letter, index);
+      const nearest = Math.min(...distances);
+      drag.isAway = nearest > Math.max(MIN_AWAY, AWAY * letter.home.scale);
+      // While the letter is away, the others wait where they were.
+      const index = drag.isAway ? drag.index : distances.indexOf(nearest);
+      if (letters[index] !== letter) board.moveLetter(letter, index);
     }
 
     return {
@@ -205,16 +246,17 @@ const Stage = (() => {
       letterAt,
       grab,
       dragTo,
-      release,
+      drop,
+      turn,
+      setTurning,
+      canTurn: () => canTurn,
+      readAgain,
+      arrange,
+      layout: () => layout,
       dragged: () => drag?.letter ?? null,
       /** Sets the number of visible rows and the first visible row of each list. */
       setPages: (value) => { pages = value; },
     };
-  }
-
-  function splitIntoLines(row, count) {
-    const length = Math.ceil(row.length / count);
-    return Array.from({ length: count }, (_, i) => row.slice(i * length, (i + 1) * length));
   }
 
   function atDepth({ left, right, top, bottom }, distance, z) {

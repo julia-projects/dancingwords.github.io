@@ -166,6 +166,21 @@ select option {
   gap: 0.25rem;
 }
 
+#settings .switch {
+  grid-template-columns: auto 1fr;
+  gap: 0.625rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.switch input {
+  width: 1.125rem;
+  height: 1.125rem;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 main {
   display: grid;
   grid-template:
@@ -275,6 +290,50 @@ section {
 #workspace {
   flex: 1;
   align-self: stretch;
+}
+
+#shapes {
+  display: flex;
+  gap: 0.375rem;
+}
+
+#shapes button,
+#turn {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+}
+
+#shapes button {
+  min-height: 0;
+  height: 2rem;
+}
+
+svg {
+  width: 1.375rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+#shapes svg {
+  stroke-width: 4;
+}
+
+/* js/turn-handle.js moves it to the chosen letter. */
+#turn {
+  position: fixed;
+  inset: 0 auto auto 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--accent);
+  cursor: grab;
+  touch-action: none;
 }
 
 #status {
@@ -395,6 +454,32 @@ section {
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 30rem) {
+  /* Signs instead of words fit in every language; the names stay for screen readers. */
+  .format {
+    display: none;
+  }
+
+  #settings summary {
+    font-size: 0;
+  }
+
+  #settings summary::before {
+    content: "⚙\fe0e";
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+
+  #settings summary,
+  #download {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2rem;
+    padding: 0;
   }
 }
 

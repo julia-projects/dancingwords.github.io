@@ -36,7 +36,8 @@ const Board = (() => {
     /** Copies a word's letter into the workspace; returns null when it is used or there is no room. */
     function takeLetter(source) {
       if (isUsed(source) || workspace.length >= MAX_WORKSPACE) return null;
-      const letter = { ...Letter.create(source.character), source };
+      // The stage uses `angle`, the user's own turn, and `spot`, the place in a free layout.
+      const letter = { ...Letter.create(source.character), source, angle: 0, spot: null };
       Letter.continueFrom(letter, source);
       workspace.push(letter);
       return letter;
@@ -66,11 +67,21 @@ const Board = (() => {
       workspace.splice(index, 0, letter);
     }
 
-    /** Reorders the workspace to read `text`, which must use exactly its letters. */
+    /** Sets the order in which the workspace letters are read. */
+    function reorder(letters) {
+      workspace = letters;
+    }
+
+    /**
+     * Reorders the workspace to read `text`, which must use exactly its letters.
+     * The places stay as the user made them, and the letters move between them.
+     */
     function spell(text) {
       const spare = [...workspace];
+      const places = workspace.map(({ spot, angle }) => ({ spot, angle }));
       workspace = [...text].map((character) =>
         spare.splice(spare.findIndex((letter) => letter.character === character), 1)[0]);
+      workspace.forEach((letter, i) => Object.assign(letter, places[i]));
     }
 
     /** Saves an anagram; its letters fly out of the workspace when `fromWorkspace` is set. */
@@ -105,6 +116,7 @@ const Board = (() => {
       returnWord,
       clearWorkspace,
       moveLetter,
+      reorder,
       spell,
       save,
       removeSaved,

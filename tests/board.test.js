@@ -5,7 +5,7 @@ const { test } = require("node:test");
 const load = require("./load.js");
 
 const { Board, Stage, Storage } = load("({ Board, Stage, Storage })", [
-  "language.js", "word.js", "style.js", "lighting.js", "glyph-library.js", "letter.js", "board.js", "stage.js", "storage.js",
+  "language.js", "word.js", "style.js", "lighting.js", "glyph-library.js", "letter.js", "board.js", "layout.js", "free-layout.js", "stage.js", "storage.js",
 ]);
 
 const DISTANCE = 10;
@@ -102,7 +102,7 @@ test("dragging the first letter to the end reorders the workspace", () => {
   assert.equal(board.text(), "CAT");
   stage.dragTo([0.25, 0]);
   settle(stage);
-  stage.release();
+  stage.drop();
   assert.equal(board.text(), "ATC");
 });
 
@@ -139,8 +139,8 @@ test("only the visible page of saved anagrams is shown", () => {
 });
 
 test("stored data is checked", () => {
-  const bad = Storage.clean({ words: ["CAT", 5, "<b>", "ABCDEFGHIJKLM"], saved: "x", style: "ice", lighting: "toString", font: "serif", language: "sk" });
-  assert.deepEqual({ ...bad, words: [...bad.words], saved: [...bad.saved] }, { words: ["CAT"], saved: [], style: "metal", lighting: "studio", font: "serif", language: "sk" });
+  const bad = Storage.clean({ words: ["CAT", 5, "<b>", "ABCDEFGHIJKLM"], saved: "x", style: "ice", lighting: "toString", font: "serif", language: "sk", turning: "yes" });
+  assert.deepEqual({ ...bad, words: [...bad.words], saved: [...bad.saved] }, { words: ["CAT"], saved: [], style: "metal", lighting: "studio", font: "serif", language: "sk", turning: false });
   assert.equal(Storage.clean(null).words, null);
 });
 
